@@ -2,6 +2,18 @@ const page = "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">
 
 const upstreamOrigin = "https://1534415324-gbug9d4p5h.ap-guangzhou.tencentscf.com";
 const apiPath = /^\/api\/(?:card|annotate|jobs\/[0-9a-f]{64}(?:\/pdf)?|v2\/jobs(?:\/[0-9a-f]{64}(?:\/(?:step|abort|input\/\d+|output\/\d+))?)?)$/;
+const pagesOrigin = "https://2656077503-ui.github.io";
+
+function corsHeaders(request) {
+  return request.headers.get("origin") === pagesOrigin
+    ? {
+        "access-control-allow-origin": pagesOrigin,
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "X-Pickup-Code, Content-Type",
+        vary: "Origin",
+      }
+    : {};
+}
 
 export default {
   async fetch(request) {
@@ -20,9 +32,14 @@ export default {
       return new Response("Not found", { status: 404 });
     }
 
+    const cors = corsHeaders(request);
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
     const post = url.pathname === "/api/annotate" || url.pathname === "/api/v2/jobs" || /\/(step|abort|input\/\d+)$/.test(url.pathname);
     if (request.method !== (post ? "POST" : "GET")) {
-      return new Response("Method not allowed", { status: 405 });
+      return new Response("Method not allowed", { status: 405, headers: cors });
     }
 
     const target = new URL(url.pathname + url.search, upstreamOrigin);
@@ -33,11 +50,12 @@ export default {
       headers.set("content-type", response.headers.get("content-type") || "application/octet-stream");
       headers.set("cache-control", "no-store");
       headers.set("x-content-type-options", "nosniff");
+      for (const [key, value] of Object.entries(cors)) headers.set(key, value);
       return new Response(response.body, { status: response.status, headers });
     } catch {
       return new Response(JSON.stringify({ error: "精读服务暂时无法连接，请稍后重试。" }), {
         status: 502,
-        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...cors },
       });
     }
   },
