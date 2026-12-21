@@ -5,7 +5,7 @@ const source = await readFile(new URL('../worker/index.js', import.meta.url), 'u
 const match = source.match(/^const page = ("(?:\\.|[^"\\])*");/);
 if (!match) throw new Error('Could not find the existing page in worker/index.js');
 
-const apiOrigin = 'https://paper-reading-direct.genial-seed-5139.chatgpt.site';
+const apiOrigin = 'https://1534415324-gbug9d4p5h.ap-guangzhou.tencentscf.com';
 const page = JSON.parse(match[1])
   .replaceAll("fetch('/api", `fetch('${apiOrigin}/api`)
   .replaceAll("api('/api", `api('${apiOrigin}/api`);
